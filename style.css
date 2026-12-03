@@ -299,3 +299,15 @@ footer a:hover {
 .conditional-step:not(.visible) {
     margin-bottom: 0;
 }
+
+/* Desktop Environment: keep all options on one line */
+.selector-grid[data-step="de"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 700px) {
+    .selector-grid[data-step="de"] {
+        grid-template-columns: repeat(5, minmax(130px, 1fr));
+        overflow-x: auto;
+    }
+}
