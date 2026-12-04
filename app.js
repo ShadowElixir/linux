@@ -135,14 +135,14 @@ async function fetchLatestArtifacts() {
                     : prefix;
 
                 const meta = fileName.match(
-                    /-f(\d+)-(?:x86_64|arm64)-(\d{8})-[0-9a-f]+\.zip$/
+                    /-f(\d+)-(?:x86_64|arm64)-(\d{8})-([0-9a-f]+)\.zip$/
                 );
 
                 runtimeState.liveData.artifacts[variantKey] = {
                     name: fileName,
                     id: internalArtifactId,
                     expired: item.expired === true,
-                    date: meta ? meta[2] : null,
+                    date: meta ? `${meta[2]}-${meta[3]}` : null,
                     isoName: fileName.replace(/\.zip$/, ".iso")
                 };
             }
@@ -265,8 +265,8 @@ function evaluateShadowPipeline() {
 
     if (matchedArtifact && matchedArtifact.date) {
         // Folder layout used by build-iso.yml on SourceForge:
-        // <date>/<desktop>/<gpu>/<steam|nosteam>/<stable|beta>/<iso>
-        // <date>/lite/<gpu>/<arch>/<iso>
+        // <date>-<commit>/<desktop>/<gpu>/<steam|nosteam>/<stable|beta>/<iso>
+        // <date>-<commit>/lite/<gpu>/<arch>/<iso>
         const gpuDir = gpu === "" ? "amd-intel" : gpu.slice(1);
         const folders = isBazzite
             ? [
