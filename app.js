@@ -265,8 +265,9 @@ function evaluateShadowPipeline() {
 
     if (matchedArtifact && matchedArtifact.date) {
         // Folder layout used by build-iso.yml on SourceForge:
-        // <date>/<desktop>/<gpu>[/<steam|nosteam>]/<stable|beta>/<iso>
-        const gpuDir = gpu === "" ? "base" : gpu.slice(1);
+        // <date>/<desktop>/<gpu>/<steam|nosteam>/<stable|beta>/<iso>
+        // <date>/lite/<gpu>/<arch>/<iso>
+        const gpuDir = gpu === "" ? "amd-intel" : gpu.slice(1);
         const folders = isBazzite
             ? [
                 de === "linux" ? "cosmic" : de,
@@ -274,7 +275,7 @@ function evaluateShadowPipeline() {
                 steam === "-steam" ? "steam" : "nosteam",
                 channel === "-beta" ? "beta" : "stable"
             ]
-            : ["lite", gpuDir, "stable"];
+            : ["lite", gpuDir, arch];
 
         const sfPath = [matchedArtifact.date, ...folders, matchedArtifact.isoName]
             .map(encodeURIComponent)
