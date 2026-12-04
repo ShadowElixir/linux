@@ -3,6 +3,9 @@ const SHADOW_CONFIG = {
         owner: "ShadowElixir",
         repo: "shadowos-linux",
         workflowFile: "build-iso.yml"
+    },
+    sourceforge: {
+        project: "shadowos-linux"
     }
 };
 
@@ -129,9 +132,16 @@ async function fetchLatestArtifacts() {
                     ? `${prefix}-${fileArch}`
                     : prefix;
 
+                const meta = fileName.match(
+                    /-f(\d+)-(?:x86_64|arm64)-(\d{8})-[0-9a-f]+\.zip$/
+                );
+
                 runtimeState.liveData.artifacts[variantKey] = {
                     name: fileName,
-                    id: internalArtifactId
+                    id: internalArtifactId,
+                    expired: item.expired === true,
+                    date: meta ? meta[2] : null,
+                    isoName: fileName.replace(/\.zip$/, ".iso")
                 };
             }
         });
@@ -212,6 +222,7 @@ function evaluateShadowPipeline() {
     }
 
     const { owner, repo } = SHADOW_CONFIG.github;
+    const fallbackBtn = document.getElementById("fallback-download");
     console.log("Looking for artifact:", variantTarget);
 
     if (
@@ -224,21 +235,48 @@ function evaluateShadowPipeline() {
             downloadBtn.style.opacity = "0.4";
         }
 
+        setVisible(fallbackBtn, false);
         setVisible(finalDownload, true);
         return;
     }
 
     const matchedArtifact = runtimeState.liveData.artifacts[variantTarget];
 
-    if (matchedArtifact) {
+    if (matchedArtifact && matchedArtifact.date) {
+        // Folder layout used by build-iso.yml on SourceForge:
+        // <date>/<desktop>/<gpu>[/<steam|nosteam>]/<stable|beta>/<iso>
+        const gpuDir = gpu === "" ? "base" : gpu.slice(1);
+        const folders = isBazzite
+            ? [
+                de === "linux" ? "cosmic" : de,
+                gpuDir,
+                steam === "-steam" ? "steam" : "nosteam",
+                channel === "-beta" ? "beta" : "stable"
+            ]
+            : ["lite", gpuDir, "stable"];
+
+        const sfPath = [matchedArtifact.date, ...folders, matchedArtifact.isoName]
+            .map(encodeURIComponent)
+            .join("/");
+
         if (downloadBtn) {
             downloadBtn.href =
-                `https://nightly.link/${owner}/${repo}` +
-                `/suites/${runtimeState.liveData.suiteId}` +
-                `/artifacts/${matchedArtifact.id}`;
+                `https://sourceforge.net/projects/` +
+                `${SHADOW_CONFIG.sourceforge.project}/files/${sfPath}/download`;
 
             downloadBtn.style.pointerEvents = "auto";
             downloadBtn.style.opacity = "1";
+        }
+
+        // Fallback: GitHub Actions artifact via nightly.link (only while it exists)
+        if (fallbackBtn) {
+            if (!matchedArtifact.expired) {
+                fallbackBtn.href =
+                    `https://nightly.link/${owner}/${repo}` +
+                    `/suites/${runtimeState.liveData.suiteId}` +
+                    `/artifacts/${matchedArtifact.id}`;
+            }
+            setVisible(fallbackBtn, !matchedArtifact.expired);
         }
 
         console.log("Matched artifact:", matchedArtifact.name);
@@ -249,6 +287,7 @@ function evaluateShadowPipeline() {
             downloadBtn.style.opacity = "0.15";
         }
 
+        setVisible(fallbackBtn, false);
         console.warn(`No artifact found for variant: ${variantTarget}`);
     }
 
