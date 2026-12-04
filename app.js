@@ -22,6 +22,8 @@ const runtimeState = {
     }
 };
 
+let selectionToken = 0;
+
 document.addEventListener("DOMContentLoaded", () => {
     initializeUIEventListeners();
     fetchLatestArtifacts();
@@ -44,7 +46,7 @@ function initializeUIEventListeners() {
             if (matrixStep === "base") {
                 runtimeState.base = elementValue;
                 runtimeState.arch = null;
-                document.querySelectorAll('#step-arch button').forEach(btn => btn.classList.remove("active"));
+                document.querySelectorAll("#step-arch button").forEach(btn => btn.classList.remove("active"));
             }
 
             if (matrixStep === "de") {
@@ -175,7 +177,32 @@ function setVisible(el, show) {
     }
 }
 
+function setDownloadDisabled(downloadBtn, fallbackBtn, opacity = "0.15") {
+    if (downloadBtn) {
+        downloadBtn.removeAttribute("href");
+        downloadBtn.style.pointerEvents = "none";
+        downloadBtn.style.opacity = opacity;
+    }
+    if (fallbackBtn) {
+        fallbackBtn.removeAttribute("href");
+        setVisible(fallbackBtn, false);
+    }
+}
+
+async function checkSourceForgeExists(url) {
+    try {
+        const response = await fetch(url, {
+            method: "HEAD",
+            cache: "no-store"
+        });
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
+
 function evaluateShadowPipeline() {
+    const activeToken = ++selectionToken;
     const { base, de, gpu, arch, steam, channel } = runtimeState;
     const isBazzite = base === "bazzite";
     const isFedora = base === "fedora";
@@ -187,6 +214,7 @@ function evaluateShadowPipeline() {
     const stepChannel = document.getElementById("step-channel");
     const finalDownload = document.getElementById("final-download");
     const downloadBtn = document.querySelector(".dynamic-download-trigger");
+    const fallbackBtn = document.getElementById("fallback-download");
 
     setVisible(stepDe, isBazzite);
     setVisible(stepGpu, (isBazzite && de !== null) || isFedora);
@@ -222,20 +250,13 @@ function evaluateShadowPipeline() {
     }
 
     const { owner, repo } = SHADOW_CONFIG.github;
-    const fallbackBtn = document.getElementById("fallback-download");
     console.log("Looking for artifact:", variantTarget);
 
     if (
         !runtimeState.liveData.suiteId ||
         Object.keys(runtimeState.liveData.artifacts).length === 0
     ) {
-        if (downloadBtn) {
-            downloadBtn.removeAttribute("href");
-            downloadBtn.style.pointerEvents = "none";
-            downloadBtn.style.opacity = "0.4";
-        }
-
-        setVisible(fallbackBtn, false);
+        setDownloadDisabled(downloadBtn, fallbackBtn, "0.4");
         setVisible(finalDownload, true);
         return;
     }
@@ -259,37 +280,55 @@ function evaluateShadowPipeline() {
             .map(encodeURIComponent)
             .join("/");
 
-        if (downloadBtn) {
-            downloadBtn.href =
-                `https://sourceforge.net/projects/` +
-                `${SHADOW_CONFIG.sourceforge.project}/files/${sfPath}/download`;
+        const sfUrl =
+            `https://sourceforge.net/projects/` +
+            `${SHADOW_CONFIG.sourceforge.project}/files/${sfPath}/download`;
 
-            downloadBtn.style.pointerEvents = "auto";
-            downloadBtn.style.opacity = "1";
-        }
+        const nightlyUrl =
+            `https://nightly.link/${owner}/${repo}` +
+            `/suites/${runtimeState.liveData.suiteId}` +
+            `/artifacts/${matchedArtifact.id}`;
 
-        // Fallback: GitHub Actions artifact via nightly.link (only while it exists)
-        if (fallbackBtn) {
-            if (!matchedArtifact.expired) {
-                fallbackBtn.href =
-                    `https://nightly.link/${owner}/${repo}` +
-                    `/suites/${runtimeState.liveData.suiteId}` +
-                    `/artifacts/${matchedArtifact.id}`;
+        setDownloadDisabled(downloadBtn, fallbackBtn, "0.4");
+        setVisible(finalDownload, true);
+
+        checkSourceForgeExists(sfUrl).then(exists => {
+            if (activeToken !== selectionToken) {
+                return;
             }
-            setVisible(fallbackBtn, !matchedArtifact.expired);
-        }
+
+            if (exists) {
+                if (downloadBtn) {
+                    downloadBtn.href = sfUrl;
+                    downloadBtn.style.pointerEvents = "auto";
+                    downloadBtn.style.opacity = "1";
+                }
+                if (fallbackBtn && !matchedArtifact.expired) {
+                    fallbackBtn.href = nightlyUrl;
+                    setVisible(fallbackBtn, true);
+                } else if (fallbackBtn) {
+                    fallbackBtn.removeAttribute("href");
+                    setVisible(fallbackBtn, false);
+                }
+            } else if (!matchedArtifact.expired) {
+                if (downloadBtn) {
+                    downloadBtn.href = nightlyUrl;
+                    downloadBtn.style.pointerEvents = "auto";
+                    downloadBtn.style.opacity = "1";
+                }
+                if (fallbackBtn) {
+                    fallbackBtn.removeAttribute("href");
+                    setVisible(fallbackBtn, false);
+                }
+            } else {
+                setDownloadDisabled(downloadBtn, fallbackBtn, "0.15");
+            }
+        });
 
         console.log("Matched artifact:", matchedArtifact.name);
     } else {
-        if (downloadBtn) {
-            downloadBtn.removeAttribute("href");
-            downloadBtn.style.pointerEvents = "none";
-            downloadBtn.style.opacity = "0.15";
-        }
-
-        setVisible(fallbackBtn, false);
+        setDownloadDisabled(downloadBtn, fallbackBtn, "0.15");
         console.warn(`No artifact found for variant: ${variantTarget}`);
+        setVisible(finalDownload, true);
     }
-
-    setVisible(finalDownload, true);
 }
