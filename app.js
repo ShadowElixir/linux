@@ -189,18 +189,6 @@ function setDownloadDisabled(downloadBtn, fallbackBtn, opacity = "0.15") {
     }
 }
 
-async function checkSourceForgeExists(url) {
-    try {
-        const response = await fetch(url, {
-            method: "HEAD",
-            cache: "no-store"
-        });
-        return response.ok;
-    } catch {
-        return false;
-    }
-}
-
 function evaluateShadowPipeline() {
     const activeToken = ++selectionToken;
     const { base, de, gpu, arch, steam, channel } = runtimeState;
@@ -293,38 +281,18 @@ function evaluateShadowPipeline() {
         setDownloadDisabled(downloadBtn, fallbackBtn, "0.4");
         setVisible(finalDownload, true);
 
-        checkSourceForgeExists(sfUrl).then(exists => {
-            if (activeToken !== selectionToken) {
-                return;
-            }
-
-            if (exists) {
-                if (downloadBtn) {
-                    downloadBtn.href = sfUrl;
-                    downloadBtn.style.pointerEvents = "auto";
-                    downloadBtn.style.opacity = "1";
-                }
-                if (fallbackBtn && !matchedArtifact.expired) {
-                    fallbackBtn.href = nightlyUrl;
-                    setVisible(fallbackBtn, true);
-                } else if (fallbackBtn) {
-                    fallbackBtn.removeAttribute("href");
-                    setVisible(fallbackBtn, false);
-                }
-            } else if (!matchedArtifact.expired) {
-                if (downloadBtn) {
-                    downloadBtn.href = nightlyUrl;
-                    downloadBtn.style.pointerEvents = "auto";
-                    downloadBtn.style.opacity = "1";
-                }
-                if (fallbackBtn) {
-                    fallbackBtn.removeAttribute("href");
-                    setVisible(fallbackBtn, false);
-                }
-            } else {
-                setDownloadDisabled(downloadBtn, fallbackBtn, "0.15");
-            }
-        });
+        if (downloadBtn) {
+            downloadBtn.href = sfUrl;
+            downloadBtn.style.pointerEvents = "auto";
+            downloadBtn.style.opacity = "1";
+        }
+        if (fallbackBtn && !matchedArtifact.expired) {
+            fallbackBtn.href = nightlyUrl;
+            setVisible(fallbackBtn, true);
+        } else if (fallbackBtn) {
+            fallbackBtn.removeAttribute("href");
+            setVisible(fallbackBtn, false);
+        }
 
         console.log("Matched artifact:", matchedArtifact.name);
     } else {
