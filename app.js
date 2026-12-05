@@ -308,13 +308,13 @@ document.addEventListener("click", (e) => {
     if (!link || !link.href || !link.href.startsWith("https://sourceforge.net/")) {
         return;
     }
-    e.preventDefault();
-    let frame = document.getElementById("sf-download-frame");
-    if (!frame) {
-        frame = document.createElement("iframe");
-        frame.id = "sf-download-frame";
-        frame.style.display = "none";
-        document.body.appendChild(frame);
+    const popup = window.open(link.href, "sf-download", "popup=yes,width=480,height=320");
+    if (!popup) {
+        return;
     }
-    frame.src = link.href;
+    e.preventDefault();
+    window.focus();
+    setTimeout(() => {
+        try { popup.close(); } catch {}
+    }, 10000);
 });
