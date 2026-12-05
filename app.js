@@ -270,8 +270,8 @@ function evaluateShadowPipeline() {
             .join("/");
 
         const sfUrl =
-            `https://downloads.sourceforge.net/project/` +
-            `${SHADOW_CONFIG.sourceforge.project}/${sfPath}`;
+            `https://master.dl.sourceforge.net/project/` +
+            `${SHADOW_CONFIG.sourceforge.project}/${sfPath}?viasf=1`;
 
         const nightlyUrl =
             `https://nightly.link/${owner}/${repo}` +
