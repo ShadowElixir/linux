@@ -270,9 +270,9 @@ function evaluateShadowPipeline() {
             .map(encodeURIComponent)
             .join("/");
 
-        // ISOs of 9.85 GB or more are uploaded to SourceForge as stored 7z volumes
+        // ISOs of 10 GB or more are uploaded to SourceForge as stored 7z volumes
         // (<iso>.7z.001, .002, ...), so open the folder page listing all parts.
-        const SPLIT_MIN_BYTES = 9850000000;
+        const SPLIT_MIN_BYTES = 10000000000;
         const isSplit = matchedArtifact.size >= SPLIT_MIN_BYTES;
         const sfBase =
             `https://sourceforge.net/projects/` +
