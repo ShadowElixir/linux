@@ -302,19 +302,48 @@ function evaluateShadowPipeline() {
     }
 }
 
-
 document.addEventListener("click", (e) => {
     const link = e.target.closest(".dynamic-download-trigger");
     if (!link || !link.href || !link.href.startsWith("https://sourceforge.net/")) {
         return;
     }
-    const popup = window.open(link.href, "sf-download", "popup=yes,width=480,height=320");
+
+    const features = [
+        "popup=yes",
+        "width=200",
+        "height=120",
+        "left=9999",
+        "top=9999",
+        "menubar=no",
+        "toolbar=no",
+        "location=no",
+        "status=no",
+        "resizable=no",
+        "scrollbars=no"
+    ].join(",");
+
+    const popup = window.open(link.href, "sf-download", features);
     if (!popup) {
         return;
     }
+
     e.preventDefault();
-    window.focus();
+
+    try {
+        popup.resizeTo(200, 120);
+        popup.moveTo(screen.availWidth - 200, screen.availHeight - 120);
+        popup.blur();
+    } catch {}
+
+    try {
+        window.focus();
+    } catch {}
+
     setTimeout(() => {
-        try { popup.close(); } catch {}
+        try {
+            if (!popup.closed) {
+                popup.close();
+            }
+        } catch {}
     }, 10000);
 });
