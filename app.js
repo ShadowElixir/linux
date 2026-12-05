@@ -142,6 +142,7 @@ async function fetchLatestArtifacts() {
                     name: fileName,
                     id: internalArtifactId,
                     expired: item.expired === true,
+                    size: item.size_in_bytes || 0,
                     date: meta ? `${meta[2]}-${meta[3]}` : null,
                     isoName: fileName.replace(/\.zip$/, ".iso")
                 };
@@ -269,9 +270,29 @@ function evaluateShadowPipeline() {
             .map(encodeURIComponent)
             .join("/");
 
-        const sfUrl =
+        // ISOs of 9.85 GB or more are uploaded to SourceForge as stored 7z volumes
+        // (<iso>.7z.001, .002, ...), so open the folder page listing all parts.
+        const SPLIT_MIN_BYTES = 9850000000;
+        const isSplit = matchedArtifact.size >= SPLIT_MIN_BYTES;
+        const sfBase =
             `https://sourceforge.net/projects/` +
-            `${SHADOW_CONFIG.sourceforge.project}/files/${sfPath}/download`;
+            `${SHADOW_CONFIG.sourceforge.project}/files/`;
+        const folderPath = [matchedArtifact.date, ...folders]
+            .map(encodeURIComponent)
+            .join("/");
+
+        const sfUrl = isSplit
+            ? `${sfBase}${folderPath}/`
+            : `${sfBase}${sfPath}/download`;
+
+        const splitNote = document.getElementById("split-note");
+        if (splitNote) {
+            splitNote.textContent = isSplit
+                ? "This ISO is split into multiple parts. Download all .7z.### parts into one folder, " +
+                  "then extract the .001 file to get the ISO."
+                : "";
+            setVisible(splitNote, isSplit);
+        }
 
         const nightlyUrl =
             `https://nightly.link/${owner}/${repo}` +
