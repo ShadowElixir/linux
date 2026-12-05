@@ -270,8 +270,8 @@ function evaluateShadowPipeline() {
             .join("/");
 
         const sfUrl =
-            `https://master.dl.sourceforge.net/project/` +
-            `${SHADOW_CONFIG.sourceforge.project}/${sfPath}?viasf=1`;
+            `https://sourceforge.net/projects/` +
+            `${SHADOW_CONFIG.sourceforge.project}/files/${sfPath}/download`;
 
         const nightlyUrl =
             `https://nightly.link/${owner}/${repo}` +
@@ -301,3 +301,20 @@ function evaluateShadowPipeline() {
         setVisible(finalDownload, true);
     }
 }
+
+
+document.addEventListener("click", (e) => {
+    const link = e.target.closest(".dynamic-download-trigger");
+    if (!link || !link.href || !link.href.startsWith("https://sourceforge.net/")) {
+        return;
+    }
+    e.preventDefault();
+    let frame = document.getElementById("sf-download-frame");
+    if (!frame) {
+        frame = document.createElement("iframe");
+        frame.id = "sf-download-frame";
+        frame.style.display = "none";
+        document.body.appendChild(frame);
+    }
+    frame.src = link.href;
+});
