@@ -265,20 +265,16 @@ function evaluateShadowPipeline() {
     console.log("Looking for artifact:", variantTarget);
 
     // Until the GitHub API answers (or if it fails, e.g. 403), file names are
-    // unknown, so link this variant's folder under "latest" on SourceForge.
+    // unknown, so link the SourceForge file list.
     if (
         !runtimeState.liveData.suiteId ||
         Object.keys(runtimeState.liveData.artifacts).length === 0
     ) {
-        const latestPath = ["latest", ...variantFolders()]
-            .map(encodeURIComponent)
-            .join("/");
-
         setDownloadDisabled(downloadBtn, fallbackBtn);
         if (downloadBtn) {
             downloadBtn.href =
                 `https://sourceforge.net/projects/` +
-                `${SHADOW_CONFIG.sourceforge.project}/files/${latestPath}/`;
+                `${SHADOW_CONFIG.sourceforge.project}/files/`;
             downloadBtn.style.pointerEvents = "auto";
             downloadBtn.style.opacity = "1";
         }
