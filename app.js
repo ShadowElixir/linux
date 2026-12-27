@@ -149,6 +149,10 @@ async function fetchLatestArtifacts() {
             }
         });
 
+        if (Object.keys(runtimeState.liveData.artifacts).length === 0) {
+            throw new Error("No ShadowOS artifacts in the latest run.");
+        }
+
         console.log(
             `Pipeline Indexed! Suite ID: ${runtimeState.liveData.suiteId}`
         );
@@ -170,6 +174,23 @@ async function fetchLatestArtifacts() {
             error
         );
     }
+}
+
+// Folder layout used by build-iso.yml on SourceForge:
+// <date>-<commit>/<desktop>/<gpu>/<steam|nosteam>/<stable|beta>/<iso>
+// <date>-<commit>/lite/<gpu>/<arch>/<iso>
+function variantFolders() {
+    const { base, de, gpu, arch, steam, channel } = runtimeState;
+    const gpuDir = gpu === "" ? "amd-intel" : gpu.slice(1);
+
+    return base === "bazzite"
+        ? [
+            de === "linux" ? "cosmic" : de,
+            gpuDir,
+            steam === "-steam" ? "steam" : "nosteam",
+            channel === "-beta" ? "beta" : "stable"
+        ]
+        : ["lite", gpuDir, arch];
 }
 
 function setVisible(el, show) {
@@ -239,13 +260,28 @@ function evaluateShadowPipeline() {
     }
 
     const { owner, repo } = SHADOW_CONFIG.github;
+    const splitNote = document.getElementById("split-note");
+    setVisible(splitNote, false);
     console.log("Looking for artifact:", variantTarget);
 
+    // Until the GitHub API answers (or if it fails, e.g. 403), file names are
+    // unknown, so link this variant's folder under "latest" on SourceForge.
     if (
         !runtimeState.liveData.suiteId ||
         Object.keys(runtimeState.liveData.artifacts).length === 0
     ) {
-        setDownloadDisabled(downloadBtn, fallbackBtn, "0.4");
+        const latestPath = ["latest", ...variantFolders()]
+            .map(encodeURIComponent)
+            .join("/");
+
+        setDownloadDisabled(downloadBtn, fallbackBtn);
+        if (downloadBtn) {
+            downloadBtn.href =
+                `https://sourceforge.net/projects/` +
+                `${SHADOW_CONFIG.sourceforge.project}/files/${latestPath}/`;
+            downloadBtn.style.pointerEvents = "auto";
+            downloadBtn.style.opacity = "1";
+        }
         setVisible(finalDownload, true);
         return;
     }
@@ -253,18 +289,7 @@ function evaluateShadowPipeline() {
     const matchedArtifact = runtimeState.liveData.artifacts[variantTarget];
 
     if (matchedArtifact && matchedArtifact.date) {
-        // Folder layout used by build-iso.yml on SourceForge:
-        // <date>-<commit>/<desktop>/<gpu>/<steam|nosteam>/<stable|beta>/<iso>
-        // <date>-<commit>/lite/<gpu>/<arch>/<iso>
-        const gpuDir = gpu === "" ? "amd-intel" : gpu.slice(1);
-        const folders = isBazzite
-            ? [
-                de === "linux" ? "cosmic" : de,
-                gpuDir,
-                steam === "-steam" ? "steam" : "nosteam",
-                channel === "-beta" ? "beta" : "stable"
-            ]
-            : ["lite", gpuDir, arch];
+        const folders = variantFolders();
 
         const sfPath = [matchedArtifact.date, ...folders, matchedArtifact.isoName]
             .map(encodeURIComponent)
@@ -285,7 +310,6 @@ function evaluateShadowPipeline() {
             ? `${sfBase}${folderPath}/`
             : `${sfBase}${sfPath}/download`;
 
-        const splitNote = document.getElementById("split-note");
         if (splitNote) {
             splitNote.textContent = isSplit
                 ? "This ISO is split into multiple parts. Download all .7z.### parts into one folder, " +
